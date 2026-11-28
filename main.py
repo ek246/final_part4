@@ -2,7 +2,6 @@
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.users import Users
 from app.models.calculator import Calculator, CalculatorFactory
@@ -17,6 +16,10 @@ from fastapi.exceptions import RequestValidationError
 from app.operations import add, subtract, multiply, divide  # Ensure correct import path
 import uvicorn
 import logging
+import os
+from datetime import datetime, timezone, timedelta
+import jwt
+
 
 
 
@@ -25,7 +28,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 app = FastAPI()
 
-@app.post("/users/register", response_model=UserRead, status_code=status.HTTP_201_CREATED, tags = ["auth"])
+@app.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED, tags = ["auth"])
 def register_user(user_data: UserCreate, db: Session = Depends(get_db)):
     user = Users(username=user_data.username, email=str(user_data.email),
                  password_hash=Users.hash_password(user_data.password))
@@ -41,13 +44,18 @@ def register_user(user_data: UserCreate, db: Session = Depends(get_db)):
         raise 
     db.refresh(user)
     return user
-@app.post("/users/login", response_model=UserRead, tags = ["auth"])
+@app.post("/login", tags = ["auth"])
 def login_user(login_data: UserLogin, db: Session = Depends(get_db)):
-    user = db.execute(select(Users).where(Users.username == login_data.username)).scalar_one_or_none()
-    if not user or not user.verify_password(login_data.password):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
-                            detail="Invalid username or password.")
-    return user
+    user = db.execute(select(Users).where(Users.email == str(login_data.email))).scalar_one_or_none()
+    if user is None or not user.verify_password(login_data.password):
+      raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password.")
+    # Create JWT token
+    payload = {
+        user.id: user.id,
+        "exp": datetime.now(tz=timezone.utc) + timedelta(hours=1)
+    }
+    token = jwt.encode(payload, os.getenv("JWT_SECRET"), algorithm="HS256")
+    return {"access_token": token, "token_type": "bearer"}
 "Browse calculations"
 @app.get("/calculations", response_model=list[CalculationRead], status_code=status.HTTP_200_OK, tags=["calculations"])
 def list_calculations(db: Session = Depends(get_db)):
