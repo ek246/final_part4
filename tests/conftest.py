@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from fastapi.testclient import TestClient 
 from main import app
 from app.database import get_db
+import secrets
 
 @pytest.fixture
 def client(db_session):
@@ -57,7 +58,9 @@ def fastapi_server():
     Fixture to start the FastAPI server before E2E tests and stop it after tests complete.
     """
     # Start FastAPI app
-    fastapi_process = subprocess.Popen(['python', 'main.py'])
+    server_env = os.environ.copy()
+    server_env.setdefault("JWT_SECRET", secrets.token_hex(32))
+    fastapi_process = subprocess.Popen(["python", "main.py"], env=server_env)
     
     # Define the URL to check if the server is up
     server_url = 'http://127.0.0.1:8000/'
@@ -110,7 +113,7 @@ def browser(playwright_instance_fixture):
     browser.close()
 
 @pytest.fixture(scope="function")
-def page(browser):
+def page(browser, fastapi_server):
     """
     Fixture to create a new page for each test.
     """

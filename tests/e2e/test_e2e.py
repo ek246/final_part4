@@ -81,14 +81,34 @@ def test_register_with_good_data(page: Page):
     page.get_by_label("Email", exact=True).fill(f"{username}@example.com")
     page.get_by_label("Password", exact=True).fill("FakePassword123")
 
-    page.get_by_role("button", name="Register", exact= True).click()
-    expect(page.get_by_role("status")).to_have_text("Registration complete. You can login")
-def test_login_with_good_data(page: Page):
-    page.goto("http://127.0.0.1:8000/login")
-    page.get_by_label("Email", exact=True).fill("fakeUser@example.com")
-    page.get_by_label("Password", exact=True).fill("FakePassword123")
+    with page.expect_response(
+        lambda response: response.url.endswith("/register")
+        and response.request.method == "POST",
+        timeout=5000,
+    ) as registration:
+        page.get_by_role("button", name="Register", exact=True).click()
 
-    page.get_by_role("button", name="Log In", exact= True).click()
+    response = registration.value
+    assert response.status == 201, response.text()
+    expect(page.get_by_role("status")).to_have_text(
+        "Registration complete. You can login"
+        )
+        
+def test_login_with_good_data(page: Page, fastapi_server):
+    page.goto("http://127.0.0.1:8000/login")
+    username = f"test{time_ns()}"
+    email = f"{username}@example.com"
+    password = "FakePassword123"
+
+    registration = page.request.post(
+        "http://127.0.0.1:8000/register",
+        data={"username": username, "email": email, "password": password},
+    )
+    assert registration.status == 201, registration.text()
+
+    page.get_by_label("Email", exact=True).fill(email)
+    page.get_by_label("Password", exact=True).fill(password)
+    page.get_by_role("button", name="Log In", exact=True).click()
     expect(page.get_by_role("status")).to_have_text("Login successful.")
 def test_register_with_bad_password(page: Page):
      page.goto("http://127.0.0.1:8000/register")
