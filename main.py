@@ -20,6 +20,7 @@ import os
 from datetime import datetime, timezone, timedelta
 import jwt
 from pathlib import Path
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 
 
@@ -59,11 +60,12 @@ def login_user(login_data: UserLogin, db: Session = Depends(get_db)):
       raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password.")
     # Create JWT token
     payload = {
-        user.id: user.id,
+        "sub": str(user.id),
         "exp": datetime.now(tz=timezone.utc) + timedelta(hours=1)
     }
     token = jwt.encode(payload, os.getenv("JWT_SECRET"), algorithm="HS256")
     return {"access_token": token, "token_type": "bearer"}
+
 @app.get("/login")
 def login_page():
     html_path = (
@@ -72,6 +74,37 @@ def login_page():
         / "login.html"
     )
     return FileResponse(html_path, media_type="text/html")
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+@app.get("/me")
+def read_me(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+):
+    if credentials is None:
+        raise HTTPException(status_code=401, detail="Login required.")
+
+    secret = os.getenv("JWT_SECRET")
+    if not secret:
+        raise HTTPException(status_code=500, detail="JWT signing key is missing.")
+
+    try:
+        payload = jwt.decode(
+            credentials.credentials,
+            secret,
+            algorithms=["HS256"],
+            options={"require": ["sub", "exp"]},
+        )
+        user_id = int(payload["sub"])
+    except (jwt.InvalidTokenError, TypeError, ValueError):
+        raise HTTPException(status_code=401, detail="Invalid or expired token.")
+
+    user = db.get(Users, user_id)
+    if user is None:
+        raise HTTPException(status_code=401, detail="User not found.")
+
+    return {"username": user.username}
 "Browse calculations"
 @app.get("/calculations", response_model=list[CalculationRead], status_code=status.HTTP_200_OK, tags=["calculations"])
 def list_calculations(db: Session = Depends(get_db)):

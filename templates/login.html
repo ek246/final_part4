@@ -54,8 +54,22 @@
 
         const { access_token } = await response.json();
         localStorage.setItem("access_token", access_token);
+
+        const accountResponse = await fetch("/me", {
+            headers: {
+                Authorization: `Bearer ${localStorage.getItem("access_token")}`
+            }
+        });
+
+        if (!accountResponse.ok) {
+            loginMessage.textContent = "Could not load your account.";
+            return;
+        }
+
+        const { username } = await accountResponse.json();
         form.reset();
-        loginMessage.textContent = "Login successful.";
+        loginMessage.textContent = `Login successful. Welcome, ${username}.`;
+        
       } catch {
         loginMessage.textContent = "Could not complete login. Please try again.";
       }

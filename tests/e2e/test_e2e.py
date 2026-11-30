@@ -109,7 +109,8 @@ def test_login_with_good_data(page: Page, fastapi_server):
     page.get_by_label("Email", exact=True).fill(email)
     page.get_by_label("Password", exact=True).fill(password)
     page.get_by_role("button", name="Log In", exact=True).click()
-    expect(page.get_by_role("status")).to_have_text("Login successful.")
+    expect(page.get_by_role("status")).to_have_text(
+    f"Login successful. Welcome, {username}.")
 def test_register_with_bad_password(page: Page):
      page.goto("http://127.0.0.1:8000/register")
      username = f"test{time_ns()}"
