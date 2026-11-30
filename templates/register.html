@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewpoint" content="width=device-width, initial-scale=1.0">
+    <title>Register</title>
+</head>
+<body>
+    <h1>Register your account</h1>
+    <form id="register-form" method="post">
+        <p>
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" required>
+        </p>
+        <p>
+            <label for="username">Username</label>
+            <input id="username" name="username" autocomplete="username" required> 
+        </p>
+        <p>
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" autocomplete="new-password" required> 
+        </p>
+        <button type="submit">Register</button>
+    </form>
+    <p id = "register-message" role = "status"></p>
+    <p><a href="/login"> Log in</a></p>
+    <script>
+        const form = document.querySelector("#register-form");
+        const message = document.querySelector("#register-message");
+        const minimunPasswordLength= 8
+
+        form.addEventListener("submit", async(event) => {
+            event.preventDefault();
+            message.textContent = '';
+
+            const fields = new FormData(form);
+            const password = fields.get("password");
+
+            if(password.length < minimunPasswordLength)
+              {
+                message.textContent = `Password is too short. It must be at least ${minimunPasswordLength} characters long.`; 
+                return
+              }
+        try {
+    const response = await fetch("/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            username: fields.get("username"),
+            email: fields.get("email"),
+            password: password
+        })
+    });
+
+    if (response.status === 409) {
+        message.textContent = "Username or email already in use";
+        return;
+    }
+
+    if (!response.ok) {
+        message.textContent = "Registration failed. Review your data and try again";
+        return;
+    }
+
+    form.reset();
+    message.textContent = "Registration complete. You can login";
+} catch {
+    message.textContent = "Could not complete registration. Please try again";
+}
+
+       
+    });
+
+    </script>
+</body>
+</html>

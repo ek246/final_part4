@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewpoint" content="width=device-width, initial-scale=1.0">
+    <title>Login</title>
+</head>
+<body>
+    <main>
+        <h1>Login</h1>
+        <form id="login-form" method = "post">
+            <p><label for="email">Email</label>
+                <input id= "email" name="email" type="email"
+                    autocomplete="username" required>
+            </p>
+            <p><label for="password">Password</label>
+                <input id="password" name="password" type="password"
+                        autocomplete="current-password" required>
+            </p> 
+            <button type="submit">Log In</button>    
+        </form>
+
+        <p id="login-message" role="status"></p>
+    </main>
+    <script>
+        const form = document.querySelector("#login-form");
+        const loginMessage = document.querySelector("#login-message");
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          loginMessage.textContent = "";
+
+          const fields = new FormData(form);
+
+        
+        try {
+        const response = await fetch("/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: fields.get("email"),
+            password: fields.get("password")
+          })
+        });
+
+        if (response.status === 401) {
+          loginMessage.textContent = "Invalid email or password.";
+          return;
+        }
+
+        if (!response.ok) {
+          loginMessage.textContent = "Login failed. Please try again.";
+          return;
+        }
+
+        const { access_token } = await response.json();
+        localStorage.setItem("access_token", access_token);
+        form.reset();
+        loginMessage.textContent = "Login successful.";
+      } catch {
+        loginMessage.textContent = "Could not complete login. Please try again.";
+      }
+    }); 
+        
+        
+    </script>
+</body>
+</html>

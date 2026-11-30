@@ -9,7 +9,7 @@ from app.schemas.userSchema import UserCreate, UserRead, UserLogin
 from app.schemas.calculatorSchema import CalculationRead, CalculationCreate, CalculationAdd
 
 from fastapi import FastAPI, HTTPException, Request, Depends, status 
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field, field_validator  # Use @validator for Pydantic 1.x
 from fastapi.exceptions import RequestValidationError
@@ -19,7 +19,7 @@ import logging
 import os
 from datetime import datetime, timezone, timedelta
 import jwt
-
+from pathlib import Path
 
 
 
@@ -44,6 +44,14 @@ def register_user(user_data: UserCreate, db: Session = Depends(get_db)):
         raise 
     db.refresh(user)
     return user
+@app.get("/register")
+def register_page():
+    html_path = (
+        Path(__file__).resolve().parent
+        / "templates"
+        / "register.html"
+    )
+    return FileResponse(html_path, media_type="text/html")
 @app.post("/login", tags = ["auth"])
 def login_user(login_data: UserLogin, db: Session = Depends(get_db)):
     user = db.execute(select(Users).where(Users.email == str(login_data.email))).scalar_one_or_none()
@@ -56,6 +64,14 @@ def login_user(login_data: UserLogin, db: Session = Depends(get_db)):
     }
     token = jwt.encode(payload, os.getenv("JWT_SECRET"), algorithm="HS256")
     return {"access_token": token, "token_type": "bearer"}
+@app.get("/login")
+def login_page():
+    html_path = (
+        Path(__file__).resolve().parent
+        / "templates"
+        / "login.html"
+    )
+    return FileResponse(html_path, media_type="text/html")
 "Browse calculations"
 @app.get("/calculations", response_model=list[CalculationRead], status_code=status.HTTP_200_OK, tags=["calculations"])
 def list_calculations(db: Session = Depends(get_db)):

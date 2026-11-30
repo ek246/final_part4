@@ -1,7 +1,8 @@
 # tests/e2e/test_e2e.py
 
 import pytest  # Import the pytest framework for writing and running tests
-from playwright.sync_api import expect
+from playwright.sync_api import expect, Page
+from time import time_ns
 
 # The following decorators and functions define E2E tests for the FastAPI calculator application.
 
@@ -73,3 +74,42 @@ def test_calculator_divide_by_zero(page, fastapi_server):
     # gracefully and displays the correct error message to the user.
     expect(page.locator("#result")).to_have_text(
     "Error: Cannot divide by zero!")
+def test_register_with_good_data(page: Page):
+    page.goto("http://127.0.0.1:8000/register")
+    username = f"test{time_ns()}"
+    page.get_by_label("Username", exact=True).fill(username)
+    page.get_by_label("Email", exact=True).fill(f"{username}@example.com")
+    page.get_by_label("Password", exact=True).fill("FakePassword123")
+
+    page.get_by_role("button", name="Register", exact= True).click()
+    expect(page.get_by_role("status")).to_have_text("Registration complete. You can login")
+def test_login_with_good_data(page: Page):
+    page.goto("http://127.0.0.1:8000/login")
+    page.get_by_label("Email", exact=True).fill("fakeUser@example.com")
+    page.get_by_label("Password", exact=True).fill("FakePassword123")
+
+    page.get_by_role("button", name="Log In", exact= True).click()
+    expect(page.get_by_role("status")).to_have_text("Login successful.")
+def test_register_with_bad_password(page: Page):
+     page.goto("http://127.0.0.1:8000/register")
+     username = f"test{time_ns()}"
+     page.get_by_label("Username", exact=True).fill(username)
+     page.get_by_label("Email", exact=True).fill(f"{username}@example.com")
+     page.get_by_label("Password", exact=True).fill("F")
+     page.get_by_role("button", name="Register", exact= True).click()
+     expect(page.get_by_role("status")).to_have_text("Password is too short. It must be at least 8 characters long.")
+def test_login_with_wrong_password(page: Page):
+     page.goto("http://127.0.0.1:8000/login")
+     page.get_by_label("Email", exact=True).fill("fakeUser@example.com")
+     page.get_by_label("Password", exact=True).fill("FakePassword345")
+    
+     page.get_by_role("button", name="Log In", exact= True).click()
+     expect(page.get_by_role("status")).to_have_text("Invalid email or password.")
+        
+
+     
+
+
+
+
+    
