@@ -1,19 +1,47 @@
 # 📎 Quick Links
 
-https://hub.docker.com/repository/docker/edocidss22/final_part1/general
+https://hub.docker.com/repository/docker/edocidss22/final_part4/general
 ## Testing
-Run Docker, open Bash in the project folder, and run the following commands:
-- cd module9_is601
-- source venv312/bin/activate
-- pip install -r requirements.txt
-- docker compose up -d db
-- export DATABASE_URL="postgresql://postgres:postgres@localhost:5432/fastapi_db"
-- export TEST_DATABASE_URL="postgresql://postgres:postgres@localhost:5432/fastapi_test_db"
-- pytest  
-These commands assume that you already have the `fastapi_test_db` database created
+Run Docker and open Bash in the project folder that has 'main' and 'docker-compose.yml'.
+## Setting up for the first time
+Create the virtual environment, activate it, install dependencies, and install Chromium for Playwright.
+```bash
+python3.12 -m venv venv
+source venv/bin/activate
+python -m pip install -r requirements.txt
+python -m playwright install --with-deps chromium
+```
+Start PostgreSQL. Once it is started, make the integration test database and initialize the application tables used by the browser tests.
+```bash
+docker compose up -d db
+docker compose exec db createdb -U postgres fastapi_test_db
+export DATABASE_URL="postgresql://postgres:postgres@localhost:5432/fastapi_db"
+python -m app.database_init
+```
+
+### Run the full test suite
+
+```bash
+source venv/bin/activate
+docker compose up -d db
+export DATABASE_URL="postgresql://postgres:postgres@localhost:5432/fastapi_db"
+export TEST_DATABASE_URL="postgresql://postgres:postgres@localhost:5432/fastapi_test_db"
+python -m pytest
+```
+
+### Run only the Playwright tests
+
+After setting the database URLs above, run:
+
+```bash
+python -m pytest tests/e2e/ -v
+```
+
+The Playwright fixture starts and stops FastAPI on port `8000` and supplies a test JWT signing key. If you started Uvicorn manually on port `8000`, stop it before running the Playwright tests.
+
 ## Documentation
 
 documentation folder containing screenshots is included. It contains:
 
-- Cpllection of screenshots of successful GitHub Actions and application running in browser:
-[Collection of required screenshots](documentation/Module_12_screenshots.docx)
+- Collection of screenshots of successful GitHub Actions, Playwright E2E Tests and Frontend application tests:
+[Collection of required screenshots](documentation/Module_13_screenshots.docx)
