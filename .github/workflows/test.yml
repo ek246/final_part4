@@ -95,5 +95,5 @@ jobs:
             edocidss22/final_part4:latest
             edocidss22/final_part4:${{ github.sha }}
           platforms: linux/amd64
-          cache-from: type=registry,ref=edocidss22/final_part3:cache
-          cache-to: type=registry,ref=edocidss22/final_part3:cache,mode=max
+          cache-from: type=registry,ref=edocidss22/final_part4:cache
+          cache-to: type=registry,ref=edocidss22/final_part4:cache,mode=max
