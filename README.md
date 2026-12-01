@@ -45,3 +45,4 @@ documentation folder containing screenshots is included. It contains:
 
 - Collection of screenshots of successful GitHub Actions, Playwright E2E Tests and Frontend application tests:
 [Collection of required screenshots](documentation/Module_13_screenshots.docx)
+[Failed login screenshot](documentation/Failed_login.png)
