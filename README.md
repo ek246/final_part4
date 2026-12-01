@@ -43,6 +43,6 @@ The Playwright fixture starts and stops FastAPI on port `8000` and supplies a te
 
 documentation folder containing screenshots is included. It contains:
 
-- Collection of screenshots of successful GitHub Actions, Playwright E2E Tests and Frontend application tests:
+- Collection of screenshots of successful GitHub Actions, Playwright E2E Tests and Frontend application tests and a failed login test:
 [Collection of required screenshots](documentation/Module_13_screenshots.docx)
 [Failed login screenshot](documentation/Failed_login.png)
